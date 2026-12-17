@@ -103,6 +103,50 @@ tags: $(OBJS)
 	etags kernel/*.S kernel/*.c
 
 ULIB = $U/ulib.o $U/usys.o $U/printf.o $U/umalloc.o
+ULIB_NOMALLOC = $U/ulib.o $U/usys.o $U/printf.o
+
+MY_MALLOC_OBJS = \
+	$U/my_malloc/src/arena.o \
+	$U/my_malloc/src/block.o \
+	$U/my_malloc/src/calloc.o \
+	$U/my_malloc/src/debug.o \
+	$U/my_malloc/src/free.o \
+	$U/my_malloc/src/lock.o \
+	$U/my_malloc/src/malloc.o \
+	$U/my_malloc/src/realloc.o \
+	$U/my_malloc/src/show_alloc_mem.o \
+	$U/my_malloc/src/utils.o \
+	$U/my_malloc/src/write_fd.o
+
+$U/my_malloc/src/%.o: $U/my_malloc/src/%.c
+	$(CC) $(CFLAGS) -I$U/my_malloc/includes -c -o $@ $<
+
+$U/_malloctest: $U/malloctest.o $(ULIB_NOMALLOC) $(MY_MALLOC_OBJS) $U/user.ld
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $U/malloctest.o $(ULIB_NOMALLOC) $(MY_MALLOC_OBJS)
+	$(OBJDUMP) -S $@ > $U/malloctest.asm
+	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/malloctest.sym
+
+MINISHELL_SRCS = \
+	$(wildcard $U/minishell/src/*.c) \
+	$(wildcard $U/minishell/src/builtin/*.c) \
+	$(wildcard $U/minishell/src/env/*.c) \
+	$(wildcard $U/minishell/src/exec/*.c) \
+	$(wildcard $U/minishell/src/expander/*.c) \
+	$(wildcard $U/minishell/src/parser/*.c) \
+	$(wildcard $U/minishell/src/signal/*.c) \
+	$(wildcard $U/minishell/src/syntax/*.c) \
+	$(filter-out $U/minishell/src/libft/srcs/ft_memcpy.c $U/minishell/src/libft/srcs/ft_memset.c, $(wildcard $U/minishell/src/libft/srcs/*.c))
+
+MINISHELL_OBJS = $(MINISHELL_SRCS:.c=.o)
+
+$U/minishell/%.o: $U/minishell/%.c
+	$(CC) $(CFLAGS) -I$U/minishell/inc -I$U/minishell/src/libft/include -c -o $@ $<
+
+$U/_minishell: $(MINISHELL_OBJS) $(ULIB_NOMALLOC) $(MY_MALLOC_OBJS) $U/user.ld
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $(MINISHELL_OBJS) $(ULIB_NOMALLOC) $(MY_MALLOC_OBJS)
+	$(OBJDUMP) -S $@ > $U/minishell.asm
+	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/minishell.sym
+	$(TOOLPREFIX)strip $@
 
 _%: %.o $(ULIB) $U/user.ld
 	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $< $(ULIB)
@@ -151,6 +195,8 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
+	$U/_malloctest\
+	$U/_minishell\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
