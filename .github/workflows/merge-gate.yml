@@ -1,0 +1,36 @@
+name: Deterministic Merge Gate
+
+on:
+  pull_request:
+    branches: [riscv]
+  push:
+    branches: [riscv]
+  workflow_dispatch:
+
+jobs:
+  merge-gate:
+    name: xv6-riscv Merge Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install RISC-V toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang-format \
+            gcc-riscv64-unknown-elf \
+            binutils-riscv64-unknown-elf \
+            qemu-system-riscv \
+            make \
+            perl \
+            python3 \
+            bc
+
+      - name: Run deterministic merge gate
+        run: python3 scripts/merge_gate.py
