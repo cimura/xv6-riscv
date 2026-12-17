@@ -11,6 +11,7 @@ Gates:
 import os
 import re
 import select
+import shutil
 import subprocess
 import sys
 import time
@@ -62,6 +63,37 @@ def gate_topology():
                     errors.append(f"Forbidden host header in {rel}: {m.group(0).strip()}")
 
     return (len(errors) == 0, "\n".join(errors) if errors else "kernel/ untouched, 0 forbidden host headers")
+
+
+def gate_format():
+    cf = shutil.which("clang-format")
+    if not cf:
+        if os.environ.get("CI"):
+            return (False, "clang-format is required in CI but not installed")
+        return (True, "clang-format not installed locally (enforced in CI)")
+
+    # Check xv6-native C files modified or added in top-level kernel/ and user/
+    targets = []
+    diff = run_cmd(["git", "diff", "--name-only", "origin/riscv", "--", "kernel/", "user/"])
+    if diff.returncode == 0:
+        for rel in diff.stdout.splitlines():
+            rel = rel.strip()
+            # Keep 42 Norminette-formatted subtrees (my_malloc/minishell) excluded from xv6 clang-format
+            if rel.startswith(("user/my_malloc/", "user/minishell/")):
+                continue
+            if rel.endswith((".c", ".h")) and os.path.isfile(os.path.join(ROOT, rel)):
+                targets.append(rel)
+    if "user/malloctest.c" not in targets and os.path.isfile(os.path.join(ROOT, "user/malloctest.c")):
+        targets.append("user/malloctest.c")
+
+    if not targets:
+        return (True, "No xv6 C/H files to format-check")
+
+    res = run_cmd([cf, "--dry-run", "--Werror"] + targets)
+    if res.returncode != 0:
+        tail = "\n".join(res.stdout.splitlines()[-20:])
+        return (False, f"clang-format violations found (run `make fmt`):\n{tail}")
+    return (True, f"clang-format passed ({len(targets)} file(s): {', '.join(targets)})")
 
 
 def gate_build():
@@ -176,8 +208,9 @@ def gate_runtime():
 def main():
     gates = [
         ("Gate 1: Topology & Isolation", gate_topology),
-        ("Gate 2: Static Build (-Wall -Werror)", gate_build),
-        ("Gate 3: QEMU Runtime Verification", gate_runtime),
+        ("Gate 2: Code Format (clang-format)", gate_format),
+        ("Gate 3: Static Build (-Wall -Werror)", gate_build),
+        ("Gate 4: QEMU Runtime Verification", gate_runtime),
     ]
     all_pass = True
     print("=" * 64)
