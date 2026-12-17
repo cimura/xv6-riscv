@@ -197,6 +197,7 @@ UPROGS=\
 	$U/_sync\
 	$U/_malloctest\
 	$U/_minishell\
+	$U/_cowtest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
