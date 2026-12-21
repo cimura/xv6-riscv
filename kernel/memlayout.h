@@ -25,6 +25,9 @@
 #define VIRTIO0     0x10001000
 #define VIRTIO0_IRQ 1
 
+// Intel e1000 PCIe NIC interrupt (QEMU virt PCIe INTB)
+#define E1000_IRQ 33
+
 // core-local interrupt controller (CLINT)
 #define CLINT_BASE  0x02000000L
 #define CLINT(hart) (CLINT_BASE + (hart) * 4)

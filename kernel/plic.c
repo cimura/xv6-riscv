@@ -14,6 +14,8 @@ plicinit(void)
   // set desired IRQ priorities non-zero (otherwise disabled).
   *(volatile uint32 *)(PLIC + UART0_IRQ * 4) = 1;
   *(volatile uint32 *)(PLIC + VIRTIO0_IRQ * 4) = 1;
+  *(volatile uint32 *)(PLIC + E1000_IRQ * 4) = 1;
+  // 何これ
 }
 
 void
@@ -25,6 +27,8 @@ plicinithart(void)
   // for the uart and virtio disk.
   *(volatile uint32 *)PLIC_SENABLE(hart) =
     (1 << UART0_IRQ) | (1 << VIRTIO0_IRQ);
+  // E1000_IRQ(33) は 32以上なので次の32ビットワード(+4)に立てる
+  *(volatile uint32 *)(PLIC_SENABLE(hart) + 4) = (1 << (E1000_IRQ - 32));
 
   // set this hart's S-mode priority threshold to 0.
   *(volatile uint32 *)PLIC_SPRIORITY(hart) = 0;

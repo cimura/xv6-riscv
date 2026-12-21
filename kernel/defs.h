@@ -191,5 +191,17 @@ void            virtio_disk_init(void);
 void            virtio_disk_rw(struct buf *, int);
 void            virtio_disk_intr(void);
 
+// pci.c
+void            pci_init(void);
+
+// e1000.c
+void            e1000_init(uint32 *);
+int             e1000_transmit(char *, int);
+void            e1000_intr(void);
+
+// net.c
+void            net_rx(char *, int);
+int             net_tx_eth(uint8 *, uint16, char *, int);
+
 // number of elements in fixed-size array
 #define NELEM(x) (sizeof(x) / sizeof((x)[0]))

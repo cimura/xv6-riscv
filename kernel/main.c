@@ -28,6 +28,7 @@ main()
     iinit();            // inode table
     fileinit();         // file table
     virtio_disk_init(); // emulated hard disk
+    pci_init();         // PCI bus and e1000 NIC
     swapinit();         // swap table
     userinit();         // first user process
 
