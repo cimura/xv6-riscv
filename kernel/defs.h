@@ -180,6 +180,12 @@ void            plicinithart(void);
 int             plic_claim(void);
 void            plic_complete(int);
 
+// swap.c
+void            swapinit(void);
+void            swapfree(int);
+int             swapout(pagetable_t, uint64);
+uint64          swapin(pagetable_t, uint64);
+
 // virtio_disk.c
 void            virtio_disk_init(void);
 void            virtio_disk_rw(struct buf *, int);

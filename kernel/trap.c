@@ -68,12 +68,22 @@ usertrap(void)
     syscall();
   } else if ((which_dev = devintr()) != 0) {
     // ok
-  } else if (r_scause() == 15 && cowfault(p->pagetable, r_stval()) != 0) {
-    // CoWページへの書き込みフォールトを処理した
-  } else if ((r_scause() == 15 || r_scause() == 13) &&
-             vmfault(p->pagetable, p->sz, r_stval(),
-                     (r_scause() == 13) ? 1 : 0) != 0) {
-    // page fault on lazily-allocated page
+  } else if (r_scause() == 15 || r_scause() == 13) {
+    uint64 va = r_stval();
+    uint64 scause = r_scause();
+    // ディスクI/O(swapin)が割り込み待ちでsleepできるよう割り込みを有効化
+    intr_on();
+    if (scause == 15 && cowfault(p->pagetable, va) != 0) {
+      // CoWページへの書き込みフォールトを処理した
+    } else if (swapin(p->pagetable, va) != 0) {
+      // スワップアウト中のページをディスクから復元した
+    } else if (vmfault(p->pagetable, p->sz, va, (scause == 13) ? 1 : 0) != 0) {
+      // page fault on lazily-allocated page
+    } else {
+      printk("usertrap(): unexpected scause 0x%lx pid=%d\n", scause, p->pid);
+      printk("            sepc=0x%lx stval=0x%lx\n", p->trapframe->epc, va);
+      setkilled(p);
+    }
   } else {
     printk("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);
     printk("            sepc=0x%lx stval=0x%lx\n", r_sepc(), r_stval());

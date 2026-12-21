@@ -110,3 +110,18 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_swapout(void)
+{
+  uint64 va;
+
+  argaddr(0, &va);
+  return swapout(myproc()->pagetable, va);
+}
+
+uint64
+sys_rdtime(void)
+{
+  return r_time();
+}
