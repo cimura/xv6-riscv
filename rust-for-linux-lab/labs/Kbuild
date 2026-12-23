@@ -1,0 +1,2 @@
+# SPDX-License-Identifier: GPL-2.0
+obj-m := 01_lifecycle/ 02_pin_sync/ 03_miscdev/ 04_concurrency_ffi/

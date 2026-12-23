@@ -1,0 +1,34 @@
+# Linux source tree and build outputs
+linux/
+build/
+
+# LSP generated files
+rust-project.json
+compile_commands.json
+
+# Kbuild / kernel module build artifacts
+*.o
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+*.cmd
+.*.cmd
+*.symvers
+Module.symvers
+modules.order
+.tmp_versions/
+*.a
+*.dwo
+*.order
+*.lds
+*.ur-safe
+
+# Userspace build outputs
+userspace/bin/
+
+# Python / editor noise
+__pycache__/
+*.pyc
+.DS_Store
+*~
